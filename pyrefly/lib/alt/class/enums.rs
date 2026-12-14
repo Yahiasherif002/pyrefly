@@ -481,12 +481,12 @@ impl<'ctx, 'answer, Ans: LookupAnswer> AnswersSolver<'ctx, 'answer, Ans> {
             .get_class_fields(class.class_object())
             .is_some_and(|f| f.contains(&dunder::NEW));
         // When `__new__` is defined, it can rewrite `_value_` at runtime. Fall back to the
-        // mixed-in type, or `Any` if there is no mixin.
+        // mixed-in type, or to the explicit `Any` that `enum.Enum` declares if there is no mixin.
         if has_new {
             return if let Some(mixed_in) = mixed_in {
                 mixed_in
             } else {
-                self.heap.mk_any_implicit()
+                self.heap.mk_any_explicit()
             };
         }
         // The `_value_` annotation on `enum.Enum` is `Any`; we can infer a better type.
@@ -512,11 +512,12 @@ impl<'ctx, 'answer, Ans: LookupAnswer> AnswersSolver<'ctx, 'answer, Ans> {
             .collect();
         if enum_value_types.is_empty() {
             // Don't assume Never if there are no members, because they may be created
-            // dynamically and we don't want false-positives downstream.
+            // dynamically and we don't want false-positives downstream. Without a mixin, the
+            // value keeps the explicit `Any` that `enum.Enum` declares.
             if let Some(mixed_in) = mixed_in {
                 mixed_in
             } else {
-                self.heap.mk_any_implicit()
+                self.heap.mk_any_explicit()
             }
         } else {
             self.unions(enum_value_types)

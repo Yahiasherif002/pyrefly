@@ -988,6 +988,32 @@ def test(x: EmptyEnum):
 );
 
 testcase!(
+    test_value_fallback_is_explicit_any,
+    TestEnv::new().enable_unknown_attribute_access_error(),
+    r#"
+from enum import Enum
+
+class EmptyEnum(Enum):
+    pass
+
+class NewEnum(Enum):
+    A = 1
+
+    def __new__(cls, value: int) -> "NewEnum":
+        obj = object.__new__(cls)
+        obj._value_ = value
+        return obj
+
+def test(base: Enum, empty: EmptyEnum, new: NewEnum) -> None:
+    base.value
+    base._value_
+    empty.value
+    new.value
+    NewEnum.A.value
+    "#,
+);
+
+testcase!(
     test_enum_iter,
     r#"
 from enum import Enum
